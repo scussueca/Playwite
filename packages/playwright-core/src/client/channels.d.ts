@@ -5319,6 +5319,7 @@ export type WorkerInitializer = {
 export interface WorkerEventTarget {
   on(event: 'console', callback: (params: WorkerConsoleEvent) => void): this;
   on(event: 'close', callback: (params: WorkerCloseEvent) => void): this;
+  on(event: 'webSocket', callback: (params: WorkerWebSocketEvent) => void): this;
 }
 export interface WorkerChannel extends WorkerEventTarget, Channel {
   _type_Worker: boolean;
@@ -5338,6 +5339,9 @@ export type WorkerConsoleEvent = {
   timestamp: number,
 };
 export type WorkerCloseEvent = {};
+export type WorkerWebSocketEvent = {
+  webSocket: WebSocketChannel,
+};
 export type WorkerEvaluateExpressionParams = {
   expression: string,
   isFunction?: boolean,
@@ -5372,5 +5376,6 @@ export type WorkerUpdateSubscriptionResult = void;
 export interface WorkerEvents {
   'console': WorkerConsoleEvent;
   'close': WorkerCloseEvent;
+  'webSocket': WorkerWebSocketEvent;
 }
 

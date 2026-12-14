@@ -54,3 +54,7 @@ Worker:
         $mixin: ConsoleMessage
 
     close:
+
+    webSocket:
+      parameters:
+        webSocket: WebSocket
