@@ -3387,6 +3387,9 @@ scheme.WorkerConsoleEvent = tObject({
   timestamp: tFloat,
 });
 scheme.WorkerCloseEvent = tOptional(tObject({}));
+scheme.WorkerWebSocketEvent = tObject({
+  webSocket: tChannel(['WebSocket']),
+});
 scheme.WorkerEvaluateExpressionParams = tObject({
   expression: tString,
   arg: tType('SerializedArgument'),

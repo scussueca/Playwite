@@ -41,12 +41,12 @@ import * as rawBindingsControllerSource from '../generated/bindingsControllerSou
 import { Overlay } from './overlay';
 import { NonRecoverableDOMError } from './dom';
 import { Screencast } from './screencast';
+import * as network from './network';
 
 import type { Artifact } from './artifact';
 import type { BrowserContextEventMap } from './browserContext';
 import type { Download } from './download';
 import type * as dom from './dom';
-import type * as network from './network';
 import type { Progress } from './progress';
 import type { ScreenshotOptions } from './screenshotter';
 import type * as types from './types';
@@ -999,17 +999,20 @@ export class Page extends SdkObject<PageEventMap> {
 export const WorkerEvent = {
   Console: 'console',
   Close: 'close',
+  WebSocket: 'websocket',
 } as const;
 
 export type WorkerEventMap = {
   [WorkerEvent.Console]: [message: ConsoleMessage];
   [WorkerEvent.Close]: [worker: Worker];
+  [WorkerEvent.WebSocket]: [webSocket: network.WebSocket];
 };
 
 export class Worker extends SdkObject<WorkerEventMap> {
   static Events = WorkerEvent;
 
   readonly url: string;
+  readonly webSockets: network.WebSocketManager;
   private _executionContextPromise = new ManualPromise<js.ExecutionContext>();
   private _workerScriptLoaded = false;
   existingExecutionContext: js.ExecutionContext | null = null;
@@ -1020,6 +1023,14 @@ export class Worker extends SdkObject<WorkerEventMap> {
     super(parent, 'worker');
     this.attribution.worker = this;
     this.url = url;
+    this.webSockets = new network.WebSocketManager(this, webSocket => {
+      this.emit(Worker.Events.WebSocket, webSocket);
+      const page = this.attribution.page;
+      if (page) {
+        page.emit(Page.Events.WebSocket, webSocket);
+        page.browserContext.emit(BrowserContext.Events.WebSocket, webSocket, page);
+      }
+    });
   }
 
   createExecutionContext(delegate: js.ExecutionContextDelegate) {
@@ -1044,6 +1055,7 @@ export class Worker extends SdkObject<WorkerEventMap> {
   }
 
   didClose(error?: TargetClosedError) {
+    this.webSockets.clear();
     if (this.existingExecutionContext)
       this.existingExecutionContext.contextDestroyed(error?.message ?? 'Worker was closed');
     this.emit(Worker.Events.Close, this);
